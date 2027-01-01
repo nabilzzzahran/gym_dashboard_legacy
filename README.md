@@ -1,4 +1,4 @@
-# 🏋️ Gym Progress Dashboard
+# Gym Progress Dashboard
 
 ![CI](https://github.com/nabilzzzahran/gym-dashboard/actions/workflows/ci.yml/badge.svg)
 
