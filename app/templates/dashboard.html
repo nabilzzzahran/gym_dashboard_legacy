@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101820">
+  <title>Gym Progress Dashboard</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101820;
+      --panel: #18232e;
+      --panel-2: #1e2c39;
+      --line: #304150;
+      --text: #e8eef4;
+      --muted: #9aabba;
+      --blue: #57a6ff;
+      --red: #ff7d73;
+      --green: #59d6a4;
+      --amber: #f0bd61;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top right, #1c3040 0, var(--bg) 38rem);
+      color: var(--text);
+      font: 15px/1.55 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .shell { width: min(1120px, calc(100% - 36px)); margin: 0 auto; padding: 28px 0 64px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 26px; }
+    .brand { display: flex; align-items: center; gap: 13px; }
+    .mark { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; background: var(--panel-2); border: 1px solid var(--line); font-size: 22px; }
+    h1 { margin: 0; font-size: clamp(22px, 3vw, 30px); letter-spacing: -.04em; }
+    .eyebrow { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .16em; font-weight: 700; }
+    .health { color: var(--green); font-size: 12px; display: flex; align-items: center; gap: 7px; }
+    .health::before { content: ""; width: 7px; height: 7px; background: currentColor; border-radius: 50%; box-shadow: 0 0 12px currentColor; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+    .panel { background: color-mix(in srgb, var(--panel) 94%, transparent); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: 0 18px 42px #0002; }
+    .wide { grid-column: 1 / -1; }
+    h2 { margin: 0 0 4px; font-size: 17px; letter-spacing: -.02em; }
+    h3 { margin: 20px 0 8px; font-size: 14px; }
+    .sub { color: var(--muted); font-size: 12px; margin: 0 0 16px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    label { display: grid; gap: 5px; color: var(--muted); font-size: 12px; }
+    input, select, button { font: inherit; }
+    input, select { min-width: 0; width: 100%; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 10px 11px; outline: none; }
+    input:focus, select:focus { border-color: var(--blue); box-shadow: 0 0 0 3px #57a6ff22; }
+    button { color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px; padding: 9px 13px; cursor: pointer; transition: .15s ease; }
+    button:hover { border-color: var(--blue); transform: translateY(-1px); }
+    button.primary { background: var(--blue); border-color: var(--blue); color: #071421; font-weight: 750; }
+    button.active { border-color: var(--blue); background: #244867; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .family-row, .variant-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .variant-row button { font-size: 12px; }
+    .chart-wrap { padding: 10px 0 0; }
+    canvas { display: block; width: 100%; height: auto; min-height: 170px; border: 1px solid var(--line); border-radius: 11px; background: #111b24; }
+    .legend { display: flex; gap: 18px; flex-wrap: wrap; color: var(--muted); font-size: 12px; margin: 10px 0 0; }
+    .legend span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; background: currentColor; }
+    .blue { color: var(--blue); } .red { color: var(--red); } .amber { color: var(--amber); }
+    .message { min-height: 19px; color: var(--muted); font-size: 12px; margin: 10px 0 0; }
+    .message.error { color: var(--red); } .message.success { color: var(--green); }
+    .statline { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0 4px; color: var(--muted); font-size: 12px; }
+    .statline strong { color: var(--text); font-variant-numeric: tabular-nums; }
+    .note { border-left: 3px solid var(--amber); padding: 9px 12px; color: var(--muted); background: #f0bd6110; border-radius: 0 8px 8px 0; font-size: 12px; margin-top: 14px; }
+    footer { color: var(--muted); font-size: 11px; text-align: center; margin-top: 24px; }
+    @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } .wide { grid-column: auto; } header { align-items: flex-start; flex-direction: column; } }
+    @media (max-width: 480px) { .shell { width: min(100% - 22px, 1120px); padding-top: 18px; } .panel { padding: 15px; } .form-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand">
+        <div class="mark" aria-hidden="true">🏋️</div>
+        <div>
+          <div class="eyebrow">Training analytics · MLOps portfolio</div>
+          <h1>Gym Progress Dashboard</h1>
+        </div>
+      </div>
+      <div class="health">API online · <a href="/docs" style="color:inherit">Open API docs ↗</a></div>
+    </header>
+
+    <div class="grid">
+      <section class="panel">
+        <h2>1. Athlete profile</h2>
+        <p class="sub">Create a profile or select an existing user ID.</p>
+        <label>User ID
+          <input id="user-id" type="number" min="1" value="{{ default_user_id }}">
+        </label>
+        <form id="user-form">
+          <div class="form-grid" style="margin-top:10px">
+            <label>Name<input name="name" required maxlength="50" value="Squek"></label>
+            <label>Age<input name="age" type="number" min="10" max="100" required value="25"></label>
+            <label>Squat 1RM (kg)<input name="squat_1rm" type="number" min="0.1" step="0.5" required value="210"></label>
+            <label>Bench 1RM (kg)<input name="bench_1rm" type="number" min="0.1" step="0.5" required value="90"></label>
+            <label>Deadlift 1RM (kg)<input name="deadlift_1rm" type="number" min="0.1" step="0.5" required value="240"></label>
+            <label>Body weight (kg)<input name="body_weight" type="number" min="0.1" step="0.1" required value="74"></label>
+          </div>
+          <div class="actions"><button class="primary" type="submit">Create profile</button><button type="button" id="load-user">Load user</button></div>
+        </form>
+        <p id="user-message" class="message" role="status"></p>
+      </section>
+
+      <section class="panel">
+        <h2>2. Log a training set</h2>
+        <p class="sub">Volume is calculated by the API: sets × reps × weight.</p>
+        <form id="set-form">
+          <div class="form-grid">
+            <label>Program week<input name="week" type="number" min="1" max="12" value="1" required></label>
+            <label>Training day<input name="day" type="number" min="1" max="4" value="1" required></label>
+            <label>Lift variant
+              <select name="variant" id="variant-select">
+                <option>Squat</option><option>Paused Squat</option><option>Bench Press</option>
+                <option>Close Grip Feet Up Bench Press</option><option>Bench Press (Varied Grip)</option>
+                <option>Tempo Bench Press</option><option>Deadlift</option><option>Tempo Deadlift</option>
+              </select>
+            </label>
+            <label>Sets<input name="sets" type="number" min="1" max="100" value="3" required></label>
+            <label>Reps<input name="reps" type="number" min="1" max="100" value="5" required></label>
+            <label>Weight (kg)<input name="weight" type="number" min="0" step="0.5" value="100" required></label>
+            <label>Planned RPE (optional)<input name="planned_rpe" type="number" min="1" max="10" step="0.5" placeholder="e.g. 7"></label>
+            <label>Actual RPE (optional)<input name="actual_rpe" type="number" min="1" max="10" step="0.5" placeholder="e.g. 8"></label>
+          </div>
+          <label style="margin-top:10px">Note (optional)<input name="note" maxlength="500" placeholder="How did the set feel?"></label>
+          <div class="actions"><button class="primary" type="submit">Save set</button></div>
+        </form>
+        <p id="set-message" class="message" role="status"></p>
+      </section>
+
+      <section class="panel wide">
+        <h2>3. Planned vs actual · Big-3 summary</h2>
+        <p class="sub">Blue = planned family volume from the program. Red = total logged family volume.</p>
+        <div class="family-row" id="family-buttons">
+          <button type="button" data-family="squat" class="active">Squat</button>
+          <button type="button" data-family="bench">Bench</button>
+          <button type="button" data-family="deadlift">Deadlift</button>
+        </div>
+        <div class="chart-wrap"><canvas id="family-chart" width="1000" height="300" aria-label="Planned versus actual weekly volume"></canvas></div>
+        <div class="legend"><span class="blue">Planned family volume</span><span class="red">Actual family volume</span></div>
+        <div class="statline"><span id="family-title">Squat family</span><strong id="family-total">Loading…</strong></div>
+        <div class="note">Week 6 is the deload and Week 12 is the test week. The plan values are taken from the supplied workbook.</div>
+      </section>
+
+      <section class="panel wide">
+        <h2>4. Variant progression</h2>
+        <p class="sub">Each variation is tracked separately. Select a variant to see its actual volume and RPE deviation.</p>
+        <div class="variant-row" id="variant-buttons"></div>
+        <div class="chart-wrap"><canvas id="variant-chart" width="1000" height="270" aria-label="Variant weekly actual volume"></canvas></div>
+        <div class="legend"><span class="red">Actual volume for selected variant</span></div>
+        <h3>Actual RPE − planned RPE</h3>
+        <div class="chart-wrap"><canvas id="rpe-chart" width="1000" height="190" aria-label="Weekly RPE deviation"></canvas></div>
+        <div class="legend"><span class="amber">Positive = harder than planned · Negative = easier</span></div>
+        <p id="graph-message" class="message" role="status"></p>
+        <div class="note">The workbook provides planned totals by lift family, not by individual variant. Therefore the summary chart compares planned and actual family volume; variant charts show variant-specific actuals without inventing a planned line.</div>
+      </section>
+    </div>
+    <footer>Gym Progress Dashboard · FastAPI · SQLAlchemy · Pydantic · scikit-learn</footer>
+  </div>
+
+  <script>
+    const VARIANTS = {
+      squat: ["Squat", "Paused Squat"],
+      bench: ["Bench Press", "Close Grip Feet Up Bench Press", "Bench Press (Varied Grip)", "Tempo Bench Press"],
+      deadlift: ["Deadlift", "Tempo Deadlift"]
+    };
+    let selectedFamily = "squat";
+    let selectedVariant = VARIANTS.squat[0];
+
+    const userIdInput = document.getElementById("user-id");
+    const userMessage = document.getElementById("user-message");
+    const setMessage = document.getElementById("set-message");
+    const graphMessage = document.getElementById("graph-message");
+
+    function showMessage(element, message, kind = "") {
+      element.textContent = message;
+      element.className = `message ${kind}`.trim();
+    }
+
+    async function apiFetch(url, options = {}) {
+      const response = await fetch(url, {
+        ...options,
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) }
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.detail || `Request failed (${response.status})`);
+      return payload;
+    }
+
+    function activeUserId() {
+      const id = Number(userIdInput.value);
+      if (!Number.isInteger(id) || id < 1) throw new Error("Enter a valid user ID first.");
+      return id;
+    }
+
+    function drawChart(canvas, rows, series, opts = {}) {
+      const ctx = canvas.getContext("2d");
+      const width = canvas.width, height = canvas.height;
+      const pad = { left: 58, right: 18, top: 20, bottom: 38 };
+      ctx.clearRect(0, 0, width, height);
+      ctx.font = "12px system-ui";
+      ctx.fillStyle = "#9aabba";
+      const numericValues = rows.flatMap(row => series.map(s => row[s.key])).filter(v => Number.isFinite(v));
+      const maxValue = Math.max(1, ...numericValues);
+      const minValue = opts.zeroBased ? 0 : Math.min(0, ...numericValues);
+      const spread = Math.max(1, maxValue - minValue);
+      const x = index => pad.left + index / Math.max(1, rows.length - 1) * (width - pad.left - pad.right);
+      const y = value => height - pad.bottom - (value - minValue) / spread * (height - pad.top - pad.bottom);
+
+      ctx.strokeStyle = "#304150"; ctx.lineWidth = 1;
+      for (let tick = 0; tick <= 4; tick++) {
+        const value = minValue + spread * tick / 4;
+        const py = y(value);
+        ctx.beginPath(); ctx.moveTo(pad.left, py); ctx.lineTo(width - pad.right, py); ctx.stroke();
+        ctx.fillText(value.toFixed(0), 8, py + 4);
+      }
+      rows.forEach((row, index) => {
+        if (index % 2 === 0 || index === rows.length - 1) ctx.fillText(String(row.week), x(index) - 3, height - 12);
+      });
+      series.forEach(item => {
+        ctx.beginPath(); ctx.strokeStyle = item.color; ctx.lineWidth = 3;
+        let started = false;
+        rows.forEach((row, index) => {
+          const value = row[item.key];
+          if (!Number.isFinite(value)) { started = false; return; }
+          if (!started) { ctx.moveTo(x(index), y(value)); started = true; }
+          else ctx.lineTo(x(index), y(value));
+        });
+        ctx.stroke();
+        rows.forEach((row, index) => {
+          const value = row[item.key];
+          if (!Number.isFinite(value)) return;
+          ctx.beginPath(); ctx.fillStyle = item.color; ctx.arc(x(index), y(value), 3.5, 0, Math.PI * 2); ctx.fill();
+        });
+      });
+    }
+
+    async function loadFamily(family) {
+      selectedFamily = family;
+      document.querySelectorAll("[data-family]").forEach(button => button.classList.toggle("active", button.dataset.family === family));
+      const labels = { squat: "Squat", bench: "Bench", deadlift: "Deadlift" };
+      document.getElementById("family-title").textContent = `${labels[family]} family`;
+      try {
+        const userId = activeUserId();
+        const summary = await apiFetch(`/users/${userId}/graphs/summary`);
+        const graph = summary[family];
+        drawChart(document.getElementById("family-chart"), graph.volume, [
+          { key: "planned", color: "#57a6ff" }, { key: "actual", color: "#ff7d73" }
+        ], { zeroBased: true });
+        const total = graph.volume.reduce((sum, point) => sum + point.actual, 0);
+        const planned = graph.volume.reduce((sum, point) => sum + point.planned, 0);
+        document.getElementById("family-total").textContent = `${total.toFixed(0)} kg volume · planned ${planned.toFixed(0)} kg`;
+        showMessage(graphMessage, "Family summary loaded.", "success");
+      } catch (error) {
+        showMessage(graphMessage, error.message, "error");
+        drawChart(document.getElementById("family-chart"), Array.from({length: 12}, (_, i) => ({week: i + 1, planned: 0, actual: 0})), []);
+      }
+      const variantContainer = document.getElementById("variant-buttons");
+      variantContainer.replaceChildren();
+      VARIANTS[family].forEach((variant, index) => {
+        const button = document.createElement("button");
+        button.type = "button"; button.textContent = variant;
+        button.classList.toggle("active", index === 0);
+        button.addEventListener("click", () => {
+          variantContainer.querySelectorAll("button").forEach(item => item.classList.remove("active"));
+          button.classList.add("active");
+          loadVariant(variant);
+        });
+        variantContainer.appendChild(button);
+      });
+      selectedVariant = VARIANTS[family][0];
+      await loadVariant(selectedVariant);
+    }
+
+    async function loadVariant(variant) {
+      selectedVariant = variant;
+      try {
+        const userId = activeUserId();
+        const data = await apiFetch(`/users/${userId}/graphs/${encodeURIComponent(variant)}`);
+        drawChart(document.getElementById("variant-chart"), data.volume, [
+          { key: "actual", color: "#ff7d73" }
+        ], { zeroBased: true });
+        const rpeRows = Array.from({length: 12}, (_, index) => ({week: index + 1, variance: data.rpe_variance[String(index + 1)] ?? null}));
+        drawChart(document.getElementById("rpe-chart"), rpeRows, [
+          { key: "variance", color: "#f0bd61" }
+        ]);
+        showMessage(graphMessage, `${variant} loaded · family: ${data.family}.`, "success");
+      } catch (error) {
+        showMessage(graphMessage, error.message, "error");
+      }
+    }
+
+    document.querySelectorAll("[data-family]").forEach(button => button.addEventListener("click", () => loadFamily(button.dataset.family)));
+
+    document.getElementById("load-user").addEventListener("click", async () => {
+      try {
+        const user = await apiFetch(`/users/${activeUserId()}`);
+        showMessage(userMessage, `Loaded ${user.name} · age ${user.age} · body weight ${user.body_weight} kg.`, "success");
+        await loadFamily(selectedFamily);
+      } catch (error) { showMessage(userMessage, error.message, "error"); }
+    });
+
+    document.getElementById("user-form").addEventListener("submit", async event => {
+      event.preventDefault();
+      const form = new FormData(event.currentTarget);
+      const payload = Object.fromEntries(form.entries());
+      ["age", "squat_1rm", "bench_1rm", "deadlift_1rm", "body_weight"].forEach(key => payload[key] = Number(payload[key]));
+      try {
+        const user = await apiFetch("/users", { method: "POST", body: JSON.stringify(payload) });
+        userIdInput.value = user.id;
+        showMessage(userMessage, `Created ${user.name}. User ID: ${user.id}.`, "success");
+        await loadFamily(selectedFamily);
+      } catch (error) { showMessage(userMessage, error.message, "error"); }
+    });
+
+    document.getElementById("set-form").addEventListener("submit", async event => {
+      event.preventDefault();
+      try {
+        const userId = activeUserId();
+        const form = new FormData(event.currentTarget);
+        const payload = Object.fromEntries(form.entries());
+        ["week", "day", "sets", "reps", "weight"].forEach(key => payload[key] = Number(payload[key]));
+        ["planned_rpe", "actual_rpe"].forEach(key => payload[key] = payload[key] === "" ? null : Number(payload[key]));
+        payload.note = payload.note || null;
+        const saved = await apiFetch(`/users/${userId}/sessions`, { method: "POST", body: JSON.stringify(payload) });
+        showMessage(setMessage, `Saved ${saved.variant}: ${saved.volume.toFixed(1)} kg volume.`, "success");
+        await loadFamily(selectedFamily);
+      } catch (error) { showMessage(setMessage, error.message, "error"); }
+    });
+
+    async function initDashboard() {
+      try {
+        const users = await apiFetch("/users");
+        if (users.length) {
+          userIdInput.value = users[0].id;
+          showMessage(userMessage, `Selected ${users[0].name} · user ID ${users[0].id}.`, "success");
+        } else {
+          showMessage(userMessage, "No profiles yet. Create your first athlete profile.");
+        }
+      } catch (error) {
+        showMessage(userMessage, error.message, "error");
+      }
+      await loadFamily("squat");
+    }
+
+    initDashboard();
+  </script>
+</body>
+</html>
